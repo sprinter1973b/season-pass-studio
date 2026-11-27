@@ -366,15 +366,35 @@ const FinalCTA = ({ email, setEmail }) => (
     <div className="container text-center">
       <h2>Your slowest daypart is a prepaid campaign waiting to happen — and the worst-case math should be on paper before you launch.</h2>
       <p className="mt-16 mb-32">Join as a founding operator and get a free Pass Profit Teardown of your slowest daypart — yours whether or not you ever run a campaign with us.</p>
-      <form onSubmit={(e) => { e.preventDefault(); handleSubmit('final', e); }} style={{ display: 'flex', gap: '8px', justifyContent: 'center', flexWrap: 'wrap' }}>
+      <form onSubmit={(e) => { e.preventDefault(); handleSubmit('final', e); }} style={{ maxWidth: '520px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+        <input 
+          type="text" 
+          placeholder="Restaurant name" 
+          required
+          style={{ padding: '14px 28px', borderRadius: '6px', border: '1px solid var(--border)', fontFamily: 'Inter, sans-serif', textAlign: 'center' }}
+        />
         <input 
           type="email" 
           placeholder="you@yourrestaurant.com" 
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          style={{ padding: '14px 28px', borderRadius: '6px', border: '1px solid var(--border)', fontFamily: 'Inter, sans-serif' }}
+          required
+          style={{ padding: '14px 28px', borderRadius: '6px', border: '1px solid var(--border)', fontFamily: 'Inter, sans-serif', textAlign: 'center' }}
+        />
+        <input 
+          type="tel" 
+          placeholder="(555) 555-5555" 
+          required
+          style={{ padding: '14px 28px', borderRadius: '6px', border: '1px solid var(--border)', fontFamily: 'Inter, sans-serif', textAlign: 'center' }}
+        />
+        <textarea 
+          placeholder="Tell us about your restaurant..." 
+          required
+          rows="3"
+          style={{ padding: '14px 28px', borderRadius: '6px', border: '1px solid var(--border)', fontFamily: 'Inter, sans-serif', textAlign: 'center', resize: 'none' }}
         />
         <button type="submit" className="btn btn--primary">Get my free pass teardown</button>
+        <span className="fg-muted s-8">No spam. Your teardown, a few launch updates, unsubscribe anytime.</span>
       </form>
     </div>
   </section>
@@ -411,7 +431,13 @@ export default function App() {
     setLeadTier(tier);
     
     try {
-      await submitLead(email, sourceMap[source] || 'General', tier);
+      // Extract form data from event.target
+      const formData = new FormData(e.target);
+      const name = formData.get('name') || 'N/A';
+      const phone = formData.get('phone') || 'N/A';
+      const message = formData.get('message') || 'No additional notes';
+      
+      await submitLead(name, email, phone, message, sourceMap[source] || 'General', tier);
       setFormSubmitted(true);
       setEmail('');
       setLeadSource('');

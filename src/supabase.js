@@ -5,11 +5,14 @@ const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
-export async function submitLead(email, source, tier) {
+export async function submitLead(name, email, phone, message, source, tier) {
   const { data, error } = await supabase
     .from('leads')
     .insert([{
+      name,
       email,
+      phone,
+      message,
       source,
       tier,
       created_at: new Date().toISOString(),

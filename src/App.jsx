@@ -368,12 +368,14 @@ const FinalCTA = ({ email, setEmail }) => (
       <p className="mt-16 mb-32">Join as a founding operator and get a free Pass Profit Teardown of your slowest daypart — yours whether or not you ever run a campaign with us.</p>
       <form onSubmit={(e) => { e.preventDefault(); handleSubmit('final', e); }} style={{ maxWidth: '520px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '12px' }}>
         <input 
+          name="name"
           type="text" 
           placeholder="Restaurant name" 
           required
           style={{ padding: '14px 28px', borderRadius: '6px', border: '1px solid var(--border)', fontFamily: 'Inter, sans-serif', textAlign: 'center' }}
         />
         <input 
+          name="email"
           type="email" 
           placeholder="you@yourrestaurant.com" 
           value={email}
@@ -382,12 +384,14 @@ const FinalCTA = ({ email, setEmail }) => (
           style={{ padding: '14px 28px', borderRadius: '6px', border: '1px solid var(--border)', fontFamily: 'Inter, sans-serif', textAlign: 'center' }}
         />
         <input 
+          name="phone"
           type="tel" 
           placeholder="(555) 555-5555" 
           required
           style={{ padding: '14px 28px', borderRadius: '6px', border: '1px solid var(--border)', fontFamily: 'Inter, sans-serif', textAlign: 'center' }}
         />
         <textarea 
+          name="message"
           placeholder="Tell us about your restaurant..." 
           required
           rows="3"

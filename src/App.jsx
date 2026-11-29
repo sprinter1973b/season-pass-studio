@@ -1,6 +1,184 @@
-import React, { useState, useEffect } from 'react';
+import { useId, useRef, useState } from 'react';
 import './styles.css';
 import { submitLead } from './supabase';
+
+const SOURCE_LABELS = {
+  hero: 'Hero',
+  demo: 'Demo Moment',
+  final: 'Final CTA',
+  pricing: 'Pricing',
+};
+
+const SUCCESS_MESSAGE = "You're in. You'll get one email asking for three numbers — your slowest daypart, average check, and food cost — so your teardown is ready the week early access opens.";
+const DUPLICATE_MESSAGE = "You're already on the list.";
+const SAVE_ERROR_MESSAGE = "We couldn't save that just now. Please try again.";
+
+const emailFieldStyle = {
+  padding: '14px 28px',
+  borderRadius: '6px',
+  border: '1px solid var(--border)',
+  fontFamily: 'Inter, sans-serif',
+};
+
+function isValidEmail(value) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+}
+
+function useSignup(source, tier = 'General') {
+  const [status, setStatus] = useState('idle');
+  const [message, setMessage] = useState('');
+  const lock = useRef(false);
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    if (lock.current) return;
+
+    const formData = new FormData(event.currentTarget);
+    if (String(formData.get('sps_hp_field') || '').trim()) {
+      setStatus('success');
+      setMessage('');
+      return;
+    }
+
+    const email = String(formData.get('email') || '').trim().toLowerCase();
+    if (!isValidEmail(email)) {
+      setStatus('error');
+      setMessage('Please enter a valid email address.');
+      return;
+    }
+
+    lock.current = true;
+    setStatus('submitting');
+    setMessage('');
+
+    const result = await submitLead(
+      String(formData.get('name') || '').trim() || 'N/A',
+      email,
+      String(formData.get('phone') || '').trim() || 'N/A',
+      String(formData.get('message') || '').trim() || 'No additional notes',
+      SOURCE_LABELS[source] || 'General',
+      tier || 'General',
+    );
+
+    if (result.ok) {
+      setStatus(result.duplicate ? 'duplicate' : 'success');
+      setMessage('');
+      return;
+    }
+
+    lock.current = false;
+    setStatus('error');
+    setMessage(SAVE_ERROR_MESSAGE);
+  }
+
+  return {
+    status,
+    message,
+    submitting: status === 'submitting',
+    handleSubmit,
+  };
+}
+
+function Honeypot() {
+  return (
+    <input
+      type="text"
+      name="sps_hp_field"
+      tabIndex={-1}
+      autoComplete="off"
+      aria-hidden="true"
+      className="visually-hidden"
+      defaultValue=""
+    />
+  );
+}
+
+function SignupResult({ status, message, center = false }) {
+  const text = status === 'success'
+    ? SUCCESS_MESSAGE
+    : status === 'duplicate'
+      ? DUPLICATE_MESSAGE
+      : message;
+
+  if (!text) return null;
+
+  return (
+    <p
+      className={`form-notice${status === 'error' ? ' form-notice--error' : ''}${center ? ' form-notice--center' : ''}`}
+      role={status === 'error' ? 'alert' : 'status'}
+    >
+      {text}
+    </p>
+  );
+}
+
+function EmailRowForm({ source, formStyle, inputStyle, centerNotice = false, showPrivacyNote = false }) {
+  const { status, message, submitting, handleSubmit } = useSignup(source);
+  const done = status === 'success' || status === 'duplicate';
+
+  if (done) {
+    return <SignupResult status={status} center={centerNotice} />;
+  }
+
+  return (
+    <form onSubmit={handleSubmit} style={formStyle}>
+      <Honeypot />
+      <input
+        name="email"
+        type="email"
+        placeholder="you@yourrestaurant.com"
+        required
+        disabled={submitting}
+        autoComplete="email"
+        style={inputStyle}
+      />
+      <button type="submit" className="btn btn--primary" disabled={submitting} aria-busy={submitting}>
+        Get my free pass teardown
+      </button>
+      {showPrivacyNote && (
+        <span className="visually-hidden">No spam. Your teardown, a few launch updates, unsubscribe anytime.</span>
+      )}
+      {status === 'error' && <SignupResult status="error" message={message} center={centerNotice} />}
+    </form>
+  );
+}
+
+function ReserveForm({ tier }) {
+  const { status, message, submitting, handleSubmit } = useSignup('pricing', tier);
+  const emailId = useId();
+  const done = status === 'success' || status === 'duplicate';
+
+  if (done) {
+    return <SignupResult status={status} />;
+  }
+
+  return (
+    <form onSubmit={handleSubmit}>
+      <Honeypot />
+      <label className="visually-hidden" htmlFor={emailId}>Email for {tier}</label>
+      <input
+        id={emailId}
+        name="email"
+        type="email"
+        placeholder="you@yourrestaurant.com"
+        required
+        disabled={submitting}
+        autoComplete="email"
+        style={{ ...emailFieldStyle, width: '100%', marginBottom: '12px' }}
+      />
+      <button
+        type="submit"
+        className="btn btn--primary w-100 mb-24"
+        style={{ textAlign: 'center', width: '100%' }}
+        disabled={submitting}
+        aria-busy={submitting}
+      >
+        Reserve my launch spot
+      </button>
+      {status === 'error' && <SignupResult status="error" message={message} />}
+    </form>
+  );
+}
 
 const Nav = () => (
   <nav className="container s-24">
@@ -23,7 +201,7 @@ const Nav = () => (
   </nav>
 );
 
-const Hero = ({ email, setEmail }) => (
+const Hero = () => (
   <section id="hero" className="section section--large" style={{ paddingTop: '96px' }}>
     <div className="container">
       <div className="grid grid--2 hero--split">
@@ -37,17 +215,12 @@ const Hero = ({ email, setEmail }) => (
             U.S. same-store restaurant traffic has fallen in 15 of the last 16 months — while Wingstop's $27.99 Wing Pass sold out in under a minute.
           </p>
           <div className="mt-48">
-            <form onSubmit={(e) => { e.preventDefault(); handleSubmit('hero', e, '', email, ''); }} style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-              <input 
-                type="email" 
-                placeholder="you@yourrestaurant.com" 
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                style={{ flex: '1', minWidth: '280px', padding: '14px 28px', borderRadius: '6px', border: '1px solid var(--border)', fontFamily: 'Inter, sans-serif' }}
-              />
-              <button type="submit" className="btn btn--primary">Get my free pass teardown</button>
-              <span className="visually-hidden">No spam. Your teardown, a few launch updates, unsubscribe anytime.</span>
-            </form>
+            <EmailRowForm
+              source="hero"
+              showPrivacyNote
+              formStyle={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}
+              inputStyle={{ ...emailFieldStyle, flex: '1', minWidth: '280px' }}
+            />
           </div>
         </div>
         <div className="animate-in animate-in-delay-1" style={{ display: 'flex', justifyContent: 'center' }}>
@@ -146,7 +319,7 @@ const HowItWorks = () => (
   </section>
 );
 
-const Demo = ({ email, setEmail }) => (
+const Demo = () => (
   <section id="demo" className="section">
     <div className="container">
       <p className="text-center mb-24">Here's a real teardown, built from numbers any 6-location operator recognizes.</p>
@@ -176,16 +349,12 @@ const Demo = ({ email, setEmail }) => (
         </div>
       </div>
       <div className="mt-48 text-center">
-        <form onSubmit={(e) => { e.preventDefault(); handleSubmit('demo', e, '', email, ''); }} style={{ display: 'flex', gap: '8px', justifyContent: 'center', flexWrap: 'wrap' }}>
-          <input 
-            type="email" 
-            placeholder="you@yourrestaurant.com" 
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            style={{ padding: '14px 28px', borderRadius: '6px', border: '1px solid var(--border)', fontFamily: 'Inter, sans-serif' }}
-          />
-          <button type="submit" className="btn btn--primary">Get my free pass teardown</button>
-        </form>
+        <EmailRowForm
+          source="demo"
+          centerNotice
+          formStyle={{ display: 'flex', gap: '8px', justifyContent: 'center', flexWrap: 'wrap' }}
+          inputStyle={emailFieldStyle}
+        />
       </div>
     </div>
   </section>
@@ -256,7 +425,7 @@ const Benefits = () => (
   </section>
 );
 
-const Pricing = ({ email, setEmail }) => (
+const Pricing = () => (
   <section id="pricing" className="section">
     <div className="container">
       <h2 className="text-center mb-32">Fixed-scope pricing, no retainer trap</h2>
@@ -272,13 +441,7 @@ const Pricing = ({ email, setEmail }) => (
             <li className="mb-8">Post-campaign incrementality report vs. baseline</li>
           </ul>
           <p className="fg-muted mb-24">Best for: groups of 2–4 locations running their first pass.</p>
-          <button 
-            onClick={(e) => { e.preventDefault(); setEmail(email || ''); handleSubmit('pricing', e, 'Season Pass Launch'); }}
-            className="btn btn--primary w-100 mb-24"
-            style={{ textAlign: 'center' }}
-          >
-            Reserve my launch spot
-          </button>
+          <ReserveForm tier="Season Pass Launch" />
           <span className="visually-hidden">Season Pass Launch tier selected</span>
         </div>
         <div className="border border-radius-6 p-32" style={{ border: '2px solid #B5301B' }}>
@@ -293,13 +456,7 @@ const Pricing = ({ email, setEmail }) => (
             <li className="mb-8">Launch support across up to 20 locations</li>
           </ul>
           <p className="fg-muted mb-24">Best for: 5–20 location groups with a central decision-maker.</p>
-          <button 
-            onClick={(e) => { e.preventDefault(); setEmail(email || ''); handleSubmit('pricing', e, 'Multi-Location Launch'); }}
-            className="btn btn--primary w-100 mb-24"
-            style={{ textAlign: 'center' }}
-          >
-            Reserve my launch spot
-          </button>
+          <ReserveForm tier="Multi-Location Launch" />
           <span className="visually-hidden">Multi-Location Launch tier selected</span>
         </div>
         <div className="border border-radius-6 p-32">
@@ -313,13 +470,7 @@ const Pricing = ({ email, setEmail }) => (
             <li className="mb-8">Priority turnaround on each launch</li>
           </ul>
           <p className="fg-muted mb-24">Best for: groups that want passes as a year-round traffic lever.</p>
-          <button 
-            onClick={(e) => { e.preventDefault(); setEmail(email || ''); handleSubmit('pricing', e, 'Season Calendar'); }}
-            className="btn btn--primary w-100 mb-24"
-            style={{ textAlign: 'center' }}
-          >
-            Reserve my launch spot
-          </button>
+          <ReserveForm tier="Season Calendar" />
           <span className="visually-hidden">Season Calendar tier selected</span>
         </div>
       </div>
@@ -361,15 +512,17 @@ const FAQ = () => (
   </section>
 );
 
-const FinalCTA = ({ email, setEmail }) => {
-  const [submitted, setSubmitted] = React.useState(false);
+const FinalCTA = () => {
+  const { status, message, submitting, handleSubmit } = useSignup('final');
 
-  if (submitted) {
+  if (status === 'success' || status === 'duplicate') {
     return (
       <section className="section">
         <div className="container text-center">
           <div style={{ padding: '48px' }}>
-            <h2 style={{ fontSize: '32px', marginBottom: '16px' }}>Thanks! You're on the list.</h2>
+            <h2 style={{ fontSize: '32px', marginBottom: '16px' }}>
+              {status === 'duplicate' ? DUPLICATE_MESSAGE : "Thanks! You're on the list."}
+            </h2>
             <p style={{ fontSize: '20px', marginBottom: '32px' }}>We'll email you when early access opens for the Pass Profit Teardown.</p>
             <a href="#hero" className="btn btn--primary">Back to top</a>
           </div>
@@ -383,21 +536,24 @@ const FinalCTA = ({ email, setEmail }) => {
       <div className="container text-center">
         <h2>Your slowest daypart is a prepaid campaign waiting to happen — and the worst-case math should be on paper before you launch.</h2>
         <p className="mt-16 mb-32">Join as a founding operator and get a free Pass Profit Teardown of your slowest daypart — yours whether or not you ever run a campaign with us.</p>
-        <form onSubmit={(e) => { e.preventDefault(); handleSubmit('final', e, '', email, ''); }} style={{ maxWidth: '520px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+        <form onSubmit={handleSubmit} style={{ maxWidth: '520px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          <Honeypot />
           <input 
             name="name"
             type="text" 
             placeholder="Restaurant name" 
             required
+            disabled={submitting}
+            autoComplete="organization"
             style={{ padding: '14px 28px', borderRadius: '6px', border: '1px solid var(--border)', fontFamily: 'Inter, sans-serif', textAlign: 'center' }}
           />
           <input 
             name="email"
             type="email" 
             placeholder="you@yourrestaurant.com" 
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
             required
+            disabled={submitting}
+            autoComplete="email"
             style={{ padding: '14px 28px', borderRadius: '6px', border: '1px solid var(--border)', fontFamily: 'Inter, sans-serif', textAlign: 'center' }}
           />
           <input 
@@ -405,16 +561,20 @@ const FinalCTA = ({ email, setEmail }) => {
             type="tel" 
             placeholder="(555) 555-5555" 
             required
+            disabled={submitting}
+            autoComplete="tel"
             style={{ padding: '14px 28px', borderRadius: '6px', border: '1px solid var(--border)', fontFamily: 'Inter, sans-serif', textAlign: 'center' }}
           />
           <textarea 
             name="message"
             placeholder="Tell us about your restaurant..." 
             required
+            disabled={submitting}
             rows="3"
             style={{ padding: '14px 28px', borderRadius: '6px', border: '1px solid var(--border)', fontFamily: 'Inter, sans-serif', textAlign: 'center', resize: 'none' }}
           />
-          <button type="submit" className="btn btn--primary">Get my free pass teardown</button>
+          {status === 'error' && <SignupResult status="error" message={message} center />}
+          <button type="submit" className="btn btn--primary" disabled={submitting} aria-busy={submitting}>Get my free pass teardown</button>
           <span className="fg-muted s-8">No spam. Your teardown, a few launch updates, unsubscribe anytime.</span>
         </form>
       </div>
@@ -431,81 +591,18 @@ const Footer = () => (
 );
 
 export default function App() {
-  const [email, setEmail] = useState('');
-  const [leadSource, setLeadSource] = useState('');
-  const [leadTier, setLeadTier] = useState('');
-  const [formSubmitted, setFormSubmitted] = useState(false);
-  const [honeypot, setHoneypot] = useState('');
-
-  const sourceMap = {
-    hero: 'Hero',
-    demo: 'Demo Moment',
-    final: 'Final CTA'
-  };
-
-  if (formSubmitted) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="border border-radius-6 p-32 text-center">
-          <h2 className="mb-8">You're in. You'll get one email asking for three numbers — your slowest daypart, average check, and food cost — so your teardown is ready the week early access opens.</h2>
-          <a href="#hero" className="btn btn--primary">Back to top</a>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div>
       <Nav />
-      <Hero email={email} setEmail={setEmail} />
+      <Hero />
       <Problem />
       <HowItWorks />
-      <Demo email={email} setEmail={setEmail} />
+      <Demo />
       <Benefits />
-      <Pricing email={email} setEmail={setEmail} />
+      <Pricing />
       <FAQ />
-      <FinalCTA email={email} setEmail={setEmail} />
+      <FinalCTA />
       <Footer />
     </div>
   );
 }
-
-// Form submission handler - accessible globally
-const handleSubmit = async (source, e, tier = 'General', email = '', honeypot = '') => {
-  console.log('handleSubmit called with source:', source, 'email:', email);
-  e.preventDefault();
-  if (!email) {
-    console.error('No email provided');
-    return;
-  }
-  
-  if (honeypot) {
-    console.log('Honeypot submission, dropping');
-    return; // Silent drop honeypot submissions
-  }
-  
-  const sourceMap = {
-    hero: 'Hero',
-    demo: 'Demo Moment',
-    final: 'Final CTA'
-  };
-  
-  try {
-    // Extract form data from event.target
-    const formData = new FormData(e.target);
-    const name = formData.get('name') || 'N/A';
-    const phone = formData.get('phone') || 'N/A';
-    const message = formData.get('message') || 'No additional notes';
-    
-    console.log('Submitting lead:', { name, email, phone, message, source: sourceMap[source] || 'General', tier });
-    
-    // Use email from parameter, not FormData (controlled component)
-    const result = await submitLead(name, email, phone, message, sourceMap[source] || 'General', tier);
-    console.log('Submit result:', result);
-    return true;
-  } catch (error) {
-    console.error('Error submitting form:', error);
-    alert('Form submission failed. Please try again.');
-    return false;
-  }
-};

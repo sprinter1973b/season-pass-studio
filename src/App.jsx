@@ -442,13 +442,15 @@ export default function App() {
       const message = formData.get('message') || 'No additional notes';
       
       // Use email from state, not FormData (controlled component)
-      await submitLead(name, email, phone, message, sourceMap[source] || 'General', tier);
+      const result = await submitLead(name, email, phone, message, sourceMap[source] || 'General', tier);
+      console.log('Submit result:', result);
       setFormSubmitted(true);
       setEmail('');
       setLeadSource('');
       setLeadTier('');
     } catch (error) {
       console.error('Error submitting form:', error);
+      alert('Form submission failed. Please try again.');
     }
   };
 

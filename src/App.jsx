@@ -361,48 +361,66 @@ const FAQ = () => (
   </section>
 );
 
-const FinalCTA = ({ email, setEmail }) => (
-  <section className="section">
-    <div className="container text-center">
-      <h2>Your slowest daypart is a prepaid campaign waiting to happen — and the worst-case math should be on paper before you launch.</h2>
-      <p className="mt-16 mb-32">Join as a founding operator and get a free Pass Profit Teardown of your slowest daypart — yours whether or not you ever run a campaign with us.</p>
-      <form onSubmit={(e) => { e.preventDefault(); handleSubmit('final', e, '', email, ''); }} style={{ maxWidth: '520px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-        <input 
-          name="name"
-          type="text" 
-          placeholder="Restaurant name" 
-          required
-          style={{ padding: '14px 28px', borderRadius: '6px', border: '1px solid var(--border)', fontFamily: 'Inter, sans-serif', textAlign: 'center' }}
-        />
-        <input 
-          name="email"
-          type="email" 
-          placeholder="you@yourrestaurant.com" 
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
-          style={{ padding: '14px 28px', borderRadius: '6px', border: '1px solid var(--border)', fontFamily: 'Inter, sans-serif', textAlign: 'center' }}
-        />
-        <input 
-          name="phone"
-          type="tel" 
-          placeholder="(555) 555-5555" 
-          required
-          style={{ padding: '14px 28px', borderRadius: '6px', border: '1px solid var(--border)', fontFamily: 'Inter, sans-serif', textAlign: 'center' }}
-        />
-        <textarea 
-          name="message"
-          placeholder="Tell us about your restaurant..." 
-          required
-          rows="3"
-          style={{ padding: '14px 28px', borderRadius: '6px', border: '1px solid var(--border)', fontFamily: 'Inter, sans-serif', textAlign: 'center', resize: 'none' }}
-        />
-        <button type="submit" className="btn btn--primary">Get my free pass teardown</button>
-        <span className="fg-muted s-8">No spam. Your teardown, a few launch updates, unsubscribe anytime.</span>
-      </form>
-    </div>
-  </section>
-);
+const FinalCTA = ({ email, setEmail }) => {
+  const [submitted, setSubmitted] = React.useState(false);
+
+  if (submitted) {
+    return (
+      <section className="section">
+        <div className="container text-center">
+          <div style={{ padding: '48px' }}>
+            <h2 style={{ fontSize: '32px', marginBottom: '16px' }}>Thanks! You're on the list.</h2>
+            <p style={{ fontSize: '20px', marginBottom: '32px' }}>We'll email you when early access opens for the Pass Profit Teardown.</p>
+            <a href="#hero" className="btn btn--primary">Back to top</a>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <section className="section">
+      <div className="container text-center">
+        <h2>Your slowest daypart is a prepaid campaign waiting to happen — and the worst-case math should be on paper before you launch.</h2>
+        <p className="mt-16 mb-32">Join as a founding operator and get a free Pass Profit Teardown of your slowest daypart — yours whether or not you ever run a campaign with us.</p>
+        <form onSubmit={(e) => { e.preventDefault(); handleSubmit('final', e, '', email, ''); }} style={{ maxWidth: '520px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          <input 
+            name="name"
+            type="text" 
+            placeholder="Restaurant name" 
+            required
+            style={{ padding: '14px 28px', borderRadius: '6px', border: '1px solid var(--border)', fontFamily: 'Inter, sans-serif', textAlign: 'center' }}
+          />
+          <input 
+            name="email"
+            type="email" 
+            placeholder="you@yourrestaurant.com" 
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+            style={{ padding: '14px 28px', borderRadius: '6px', border: '1px solid var(--border)', fontFamily: 'Inter, sans-serif', textAlign: 'center' }}
+          />
+          <input 
+            name="phone"
+            type="tel" 
+            placeholder="(555) 555-5555" 
+            required
+            style={{ padding: '14px 28px', borderRadius: '6px', border: '1px solid var(--border)', fontFamily: 'Inter, sans-serif', textAlign: 'center' }}
+          />
+          <textarea 
+            name="message"
+            placeholder="Tell us about your restaurant..." 
+            required
+            rows="3"
+            style={{ padding: '14px 28px', borderRadius: '6px', border: '1px solid var(--border)', fontFamily: 'Inter, sans-serif', textAlign: 'center', resize: 'none' }}
+          />
+          <button type="submit" className="btn btn--primary">Get my free pass teardown</button>
+          <span className="fg-muted s-8">No spam. Your teardown, a few launch updates, unsubscribe anytime.</span>
+        </form>
+      </div>
+    </section>
+  );
+};
 
 const Footer = () => (
   <footer className="section section--large">

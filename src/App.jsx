@@ -37,7 +37,7 @@ const Hero = ({ email, setEmail }) => (
             U.S. same-store restaurant traffic has fallen in 15 of the last 16 months — while Wingstop's $27.99 Wing Pass sold out in under a minute.
           </p>
           <div className="mt-48">
-            <form onSubmit={(e) => { e.preventDefault(); handleSubmit('hero', e); }} style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            <form onSubmit={(e) => { e.preventDefault(); handleSubmit('hero', e, '', email, ''); }} style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
               <input 
                 type="email" 
                 placeholder="you@yourrestaurant.com" 
@@ -176,7 +176,7 @@ const Demo = ({ email, setEmail }) => (
         </div>
       </div>
       <div className="mt-48 text-center">
-        <form onSubmit={(e) => { e.preventDefault(); handleSubmit('demo', e); }} style={{ display: 'flex', gap: '8px', justifyContent: 'center', flexWrap: 'wrap' }}>
+        <form onSubmit={(e) => { e.preventDefault(); handleSubmit('demo', e, '', email, ''); }} style={{ display: 'flex', gap: '8px', justifyContent: 'center', flexWrap: 'wrap' }}>
           <input 
             type="email" 
             placeholder="you@yourrestaurant.com" 
@@ -366,7 +366,7 @@ const FinalCTA = ({ email, setEmail }) => (
     <div className="container text-center">
       <h2>Your slowest daypart is a prepaid campaign waiting to happen — and the worst-case math should be on paper before you launch.</h2>
       <p className="mt-16 mb-32">Join as a founding operator and get a free Pass Profit Teardown of your slowest daypart — yours whether or not you ever run a campaign with us.</p>
-      <form onSubmit={(e) => { e.preventDefault(); handleSubmit('final', e); }} style={{ maxWidth: '520px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+      <form onSubmit={(e) => { e.preventDefault(); handleSubmit('final', e, '', email, ''); }} style={{ maxWidth: '520px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '12px' }}>
         <input 
           name="name"
           type="text" 

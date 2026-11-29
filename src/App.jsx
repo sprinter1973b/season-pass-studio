@@ -441,6 +441,7 @@ export default function App() {
       const phone = formData.get('phone') || 'N/A';
       const message = formData.get('message') || 'No additional notes';
       
+      // Use email from state, not FormData (controlled component)
       await submitLead(name, email, phone, message, sourceMap[source] || 'General', tier);
       setFormSubmitted(true);
       setEmail('');

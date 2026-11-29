@@ -454,10 +454,17 @@ export default function App() {
 
 // Form submission handler - accessible globally
 const handleSubmit = async (source, e, tier = 'General', email = '', honeypot = '') => {
+  console.log('handleSubmit called with source:', source, 'email:', email);
   e.preventDefault();
-  if (!email) return;
+  if (!email) {
+    console.error('No email provided');
+    return;
+  }
   
-  if (honeypot) return; // Silent drop honeypot submissions
+  if (honeypot) {
+    console.log('Honeypot submission, dropping');
+    return; // Silent drop honeypot submissions
+  }
   
   const sourceMap = {
     hero: 'Hero',
@@ -471,6 +478,8 @@ const handleSubmit = async (source, e, tier = 'General', email = '', honeypot = 
     const name = formData.get('name') || 'N/A';
     const phone = formData.get('phone') || 'N/A';
     const message = formData.get('message') || 'No additional notes';
+    
+    console.log('Submitting lead:', { name, email, phone, message, source: sourceMap[source] || 'General', tier });
     
     // Use email from parameter, not FormData (controlled component)
     const result = await submitLead(name, email, phone, message, sourceMap[source] || 'General', tier);

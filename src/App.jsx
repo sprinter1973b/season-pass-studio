@@ -425,35 +425,6 @@ export default function App() {
     final: 'Final CTA'
   };
 
-  const handleSubmit = async (source, e, tier = 'General') => {
-    e.preventDefault();
-    if (!email) return;
-    
-    if (honeypot) return; // Silent drop honeypot submissions
-    
-    setLeadSource(source);
-    setLeadTier(tier);
-    
-    try {
-      // Extract form data from event.target
-      const formData = new FormData(e.target);
-      const name = formData.get('name') || 'N/A';
-      const phone = formData.get('phone') || 'N/A';
-      const message = formData.get('message') || 'No additional notes';
-      
-      // Use email from state, not FormData (controlled component)
-      const result = await submitLead(name, email, phone, message, sourceMap[source] || 'General', tier);
-      console.log('Submit result:', result);
-      setFormSubmitted(true);
-      setEmail('');
-      setLeadSource('');
-      setLeadTier('');
-    } catch (error) {
-      console.error('Error submitting form:', error);
-      alert('Form submission failed. Please try again.');
-    }
-  };
-
   if (formSubmitted) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -480,3 +451,34 @@ export default function App() {
     </div>
   );
 }
+
+// Form submission handler - accessible globally
+const handleSubmit = async (source, e, tier = 'General', email = '', honeypot = '') => {
+  e.preventDefault();
+  if (!email) return;
+  
+  if (honeypot) return; // Silent drop honeypot submissions
+  
+  const sourceMap = {
+    hero: 'Hero',
+    demo: 'Demo Moment',
+    final: 'Final CTA'
+  };
+  
+  try {
+    // Extract form data from event.target
+    const formData = new FormData(e.target);
+    const name = formData.get('name') || 'N/A';
+    const phone = formData.get('phone') || 'N/A';
+    const message = formData.get('message') || 'No additional notes';
+    
+    // Use email from parameter, not FormData (controlled component)
+    const result = await submitLead(name, email, phone, message, sourceMap[source] || 'General', tier);
+    console.log('Submit result:', result);
+    return true;
+  } catch (error) {
+    console.error('Error submitting form:', error);
+    alert('Form submission failed. Please try again.');
+    return false;
+  }
+};
